@@ -1,0 +1,6 @@
+{
+  "name": "AstroCalc",
+  "description": "Точный астрономический расчёт натальной карты, вторичных прогрессий, символических дирекций и транзитов на базе Swiss Ephemeris.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
