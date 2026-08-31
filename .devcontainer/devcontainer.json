@@ -1,0 +1,10 @@
+{
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "ZBs2 AstroCalc",
+      "protocol": "http",
+      "onAutoForward": "openPreview"
+    }
+  }
+}
