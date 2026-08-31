@@ -130,22 +130,25 @@ export const CityLocationPicker: React.FC<CityLocationPickerProps> = ({
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
-    const q = query.trim().toLowerCase();
-    if (!q) {
+    if (!query.trim()) {
       setSuggestions(WORLD_CITIES.slice(0, 15));
       setIsDropdownOpen(true);
       return;
     }
 
-    const matches = WORLD_CITIES.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        (c.name_en && c.name_en.toLowerCase().includes(q)) ||
-        c.country.toLowerCase().includes(q) ||
-        (c.country_en && c.country_en.toLowerCase().includes(q)) ||
-        (c.region && c.region.toLowerCase().includes(q))
-    );
-    setSuggestions(matches.slice(0, 25));
+    const qNorm = query.toLowerCase().trim()
+      .replace(/[ёе]/g, "е")
+      .replace(/[^a-zа-я0-9\s]/gi, "");
+
+    const matches = WORLD_CITIES.filter((c) => {
+      const n = (c.name || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
+      const ne = (c.name_en || "").toLowerCase().replace(/[^a-z0-9\s]/gi, "");
+      const co = (c.country || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
+      const coe = (c.country_en || "").toLowerCase().replace(/[^a-z0-9\s]/gi, "");
+      const reg = (c.region || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
+      return n.includes(qNorm) || ne.includes(qNorm) || co.includes(qNorm) || coe.includes(qNorm) || reg.includes(qNorm);
+    });
+    setSuggestions(matches.slice(0, 30));
     setIsDropdownOpen(true);
   };
 

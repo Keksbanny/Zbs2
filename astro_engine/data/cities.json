@@ -5206,5 +5206,105 @@
     "lon": 44.0098,
     "tz": "Asia/Baghdad",
     "region": "Эрбиль"
+  },
+  {
+    "name": "Райне",
+    "country": "Германия",
+    "name_en": "Rheine",
+    "country_en": "Germany",
+    "lat": 52.2833,
+    "lon": 7.4333,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Гревен",
+    "country": "Германия",
+    "name_en": "Greven",
+    "country_en": "Germany",
+    "lat": 52.0917,
+    "lon": 7.6111,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Мюнстер",
+    "country": "Германия",
+    "name_en": "Muenster",
+    "country_en": "Germany",
+    "lat": 51.9607,
+    "lon": 7.6261,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Оснабрюк",
+    "country": "Германия",
+    "name_en": "Osnabrueck",
+    "country_en": "Germany",
+    "lat": 52.2799,
+    "lon": 8.0472,
+    "tz": "Europe/Berlin",
+    "region": "Нижняя Саксония"
+  },
+  {
+    "name": "Дортмунд",
+    "country": "Германия",
+    "name_en": "Dortmund",
+    "country_en": "Germany",
+    "lat": 51.5136,
+    "lon": 7.4653,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Эссен",
+    "country": "Германия",
+    "name_en": "Essen",
+    "country_en": "Germany",
+    "lat": 51.4556,
+    "lon": 7.0116,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Дуйсбург",
+    "country": "Германия",
+    "name_en": "Duisburg",
+    "country_en": "Germany",
+    "lat": 51.4344,
+    "lon": 6.7623,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Бохум",
+    "country": "Германия",
+    "name_en": "Bochum",
+    "country_en": "Germany",
+    "lat": 51.4818,
+    "lon": 7.2162,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Вупперталь",
+    "country": "Германия",
+    "name_en": "Wuppertal",
+    "country_en": "Germany",
+    "lat": 51.2562,
+    "lon": 7.1508,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
+  },
+  {
+    "name": "Билефельд",
+    "country": "Германия",
+    "name_en": "Bielefeld",
+    "country_en": "Germany",
+    "lat": 52.0302,
+    "lon": 8.5325,
+    "tz": "Europe/Berlin",
+    "region": "Северный Рейн-Вестфалия"
   }
 ]

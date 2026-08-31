@@ -7,28 +7,53 @@ Delta T, Sidereal Time, and coordinate formatting.
 from datetime import datetime, timezone, timedelta
 import math
 import re
+import json
+import os
 from typing import Tuple, Dict, Any, Optional
-import pytz
-from timezonefinder import TimezoneFinder
+from zoneinfo import ZoneInfo
 import swisseph as swe
 
-# Singleton instance for timezone lookup from coordinates
-_tf: Optional[TimezoneFinder] = None
+_cities_cache = None
 
-def get_timezone_finder() -> TimezoneFinder:
-    global _tf
-    if _tf is None:
-        _tf = TimezoneFinder()
-    return _tf
+def load_cities_tz():
+    global _cities_cache
+    if _cities_cache is None:
+        try:
+            path = os.path.join(os.path.dirname(__file__), "data", "cities.json")
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    _cities_cache = json.load(f)
+            else:
+                _cities_cache = []
+        except Exception:
+            _cities_cache = []
+    return _cities_cache
+
+def get_timezone_finder():
+    return None
 
 def find_timezone_by_coords(lat: float, lon: float) -> str:
-    """Find IANA timezone name from latitude and longitude."""
-    try:
-        tf = get_timezone_finder()
-        tz_name = tf.timezone_at(lat=lat, lng=lon)
-        return tz_name or "UTC"
-    except Exception:
-        return "UTC"
+    """Find IANA timezone name from latitude and longitude using project city database."""
+    cities = load_cities_tz()
+    if not cities:
+        offset_hours = round(lon / 15.0)
+        sign = "+" if offset_hours >= 0 else "-"
+        return f"Etc/GMT{sign}{abs(offset_hours)}" if offset_hours != 0 else "UTC"
+    
+    best_tz = "UTC"
+    min_dist = float("inf")
+    for c in cities:
+        c_lat = c.get("lat", 0.0)
+        c_lon = c.get("lon", 0.0)
+        c_tz = c.get("tz")
+        if not c_tz:
+            continue
+        dist = (c_lat - lat) ** 2 + (c_lon - lon) ** 2
+        if dist < min_dist:
+            min_dist = dist
+            best_tz = c_tz
+            
+    return best_tz or "UTC"
 
 def parse_coordinate_string(coord_str: str, is_lat: bool = True) -> float:
     """
@@ -202,19 +227,15 @@ def resolve_datetime_and_utc(
             tz_name_resolved = f"UTC{match_offset.group(1)}{int(hrs):02d}:{int(mins):02d}"
         else:
             try:
-                tz = pytz.timezone(tz_str)
-                try:
-                    local_dt = tz.localize(naive_dt, is_dst=None)
-                except (pytz.AmbiguousTimeError, pytz.NonExistentTimeError):
-                    local_dt = tz.localize(naive_dt, is_dst=True)
-                    
-                utc_dt = local_dt.astimezone(pytz.utc)
+                tz = ZoneInfo(tz_str)
+                local_dt = naive_dt.replace(tzinfo=tz)
+                utc_dt = local_dt.astimezone(timezone.utc)
                 tz_offset_sec = local_dt.utcoffset().total_seconds()
                 utc_offset_hours = tz_offset_sec / 3600.0
                 
                 dst_delta = local_dt.dst()
                 is_dst = bool(dst_delta and dst_delta.total_seconds() != 0)
-                tz_name_resolved = tz.zone
+                tz_name_resolved = getattr(tz, "key", tz_str)
             except Exception:
                 local_dt = naive_dt.replace(tzinfo=timezone.utc)
                 utc_dt = local_dt
