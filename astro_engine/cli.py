@@ -105,7 +105,7 @@ def main():
                 target_city=input_data.get("target_city", ""),
                 target_country=input_data.get("target_country", ""),
                 target_timezone_str=input_data.get("target_timezone", ""),
-                house_progression_method=input_data.get("house_progression_method", "solar_arc_ra"),
+                house_progression_method=input_data.get("house_progression_method", "naibod"),
                 max_aspect_orb=input_data.get("max_aspect_orb", 3.0),
                 include_minor_aspects=input_data.get("include_minor_aspects", False),
                 custom_orbs=input_data.get("custom_orbs", None)

@@ -130,12 +130,32 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ natalData, onOpe
     URL.revokeObjectURL(url);
   };
 
-  const filteredAspects = (dirData?.aspects_dir_to_natal || []).filter((asp) => {
-    if (aspectFilter === "harmonious") return asp.nature === "harmonious";
-    if (aspectFilter === "dynamic") return asp.nature === "dynamic";
-    if (aspectFilter === "exact") return asp.tightness_pct >= 80;
-    return true;
-  });
+  const order: Record<string, number> = {
+    "Sun": 1, "Moon": 2, "Mercury": 3, "Venus": 4, "Mars": 5,
+    "Jupiter": 6, "Saturn": 7, "Uranus": 8, "Neptune": 9, "Pluto": 10
+  };
+
+  const getBodyColor = (id: string) => {
+    const colors: Record<string, string> = {
+      "Sun": "#fbbf24", "Moon": "#38bdf8", "Mercury": "#a78bfa",
+      "Venus": "#f472b6", "Mars": "#f87171", "Jupiter": "#60a5fa",
+      "Saturn": "#d1d5db", "Uranus": "#2dd4bf", "Neptune": "#818cf8", "Pluto": "#f59e0b"
+    };
+    return colors[id] || "#ffffff";
+  };
+
+  const filteredAspects = (dirData?.aspects_dir_to_natal || [])
+    .filter((asp) => {
+      if (aspectFilter === "harmonious") return asp.nature === "harmonious";
+      if (aspectFilter === "dynamic") return asp.nature === "dynamic";
+      if (aspectFilter === "exact") return asp.tightness_pct >= 80;
+      return true;
+    })
+    .sort((a, b) => {
+      const orderA = order[a.prog_body_id] || 99;
+      const orderB = order[b.prog_body_id] || 99;
+      return orderA - orderB;
+    });
 
   return (
     <div className="space-y-6">
@@ -453,10 +473,10 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ natalData, onOpe
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-base font-bold text-amber-400 font-mono">
+                          <span className="text-base font-bold font-mono" style={{ color: getBodyColor(asp.prog_body_id) }}>
                             {asp.prog_body_glyph}
                           </span>
-                          <span className="text-xs font-semibold text-slate-200">
+                          <span className="text-xs font-semibold" style={{ color: getBodyColor(asp.prog_body_id) }}>
                             {asp.prog_body_name_ru}
                           </span>
                           <span
@@ -465,10 +485,10 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ natalData, onOpe
                           >
                             {asp.aspect_glyph}
                           </span>
-                          <span className="text-xs font-semibold text-slate-200">
+                          <span className="text-xs font-semibold" style={{ color: getBodyColor(asp.natal_body_id) }}>
                             {asp.natal_body_name_ru}
                           </span>
-                          <span className="text-base font-bold text-slate-400 font-mono">
+                          <span className="text-base font-bold font-mono" style={{ color: getBodyColor(asp.natal_body_id) }}>
                             {asp.natal_body_glyph}
                           </span>
                         </div>
@@ -531,10 +551,12 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ natalData, onOpe
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 font-mono">
-                    {dirData.celestial_bodies.map((b) => (
+                    {[...dirData.celestial_bodies]
+                      .sort((a, b) => (order[a.id] || 99) - (order[b.id] || 99))
+                      .map((b) => (
                       <tr key={b.id} className="hover:bg-slate-800/30 transition">
-                        <td className="py-2.5 px-3 font-sans font-medium text-slate-200 flex items-center gap-2">
-                          <span className="text-base text-amber-400">{b.glyph}</span>
+                        <td className="py-2.5 px-3 font-sans font-medium flex items-center gap-2" style={{ color: getBodyColor(b.id) }}>
+                          <span className="text-base">{b.glyph}</span>
                           <span>{b.name_ru}</span>
                         </td>
                         <td className="py-2.5 px-3 text-slate-300 font-sans">

@@ -167,6 +167,19 @@ def calculate_transits(
     lilith_id = swe.OSCU_APOG if lilith_type.lower() == "true" else swe.MEAN_APOG
     lilith_suffix = " (True)" if lilith_type.lower() == "true" else " (Mean)"
 
+    # Build a lookup of all natal celestial bodies by their id so that
+    # transit results can reference the *actual* pre-calculated natal
+    # values (sign, degree, house, speed, retrograde flag, …) instead of
+    # recomputing a "natal house" from the transit longitude (which was
+    # the root cause of natal houses being overwritten by transit houses).
+    natal_bodies_by_id: Dict[str, Dict[str, Any]] = {}
+    for _nb in natal_bodies:
+        natal_bodies_by_id[_nb["id"]] = _nb
+
+    # Helper to pull the natal record for a given body id.
+    def _natal_for(obj_key: str) -> Optional[Dict[str, Any]]:
+        return natal_bodies_by_id.get(obj_key)
+
     calc_targets = [
         ("Sun", swe.SUN, "Transit Sun", "Транзитное Солнце", "☉", True),
         ("Moon", swe.MOON, "Transit Moon", "Транзитная Луна", "☽", True),
@@ -204,7 +217,49 @@ def calculate_transits(
         sign_info = ZODIAC_SIGNS[sign_idx]
 
         t_house_num = get_house_for_longitude(lon, transit_raw_cusps)
-        n_house_num = get_house_for_longitude(lon, natal_raw_cusps)
+
+        # --- N a t a l  data: pulled from the pre-calculated natal chart ---
+        # Never recomputed from the transit longitude.
+        t_body_id = obj_key
+        n_body = _natal_for(t_body_id)
+        if n_body is not None:
+            n_sign_idx = n_body["sign_index"]
+            n_sign_info = ZODIAC_SIGNS[n_sign_idx]
+            n_house_num = n_body["house"]
+            n_longitude = n_body["longitude"]
+            n_sign_name_en = n_body["sign_name_en"]
+            n_sign_name_ru = n_body["sign_name_ru"]
+            n_sign_glyph = n_body["sign_glyph"]
+            n_formatted_dms = n_body["formatted_dms"]
+            n_degree_in_sign = n_body["degree_in_sign"]
+            n_minute_in_sign = n_body["minute_in_sign"]
+            n_second_in_sign = n_body["second_in_sign"]
+            n_speed_deg_day = n_body["speed_deg_day"]
+            n_speed_formatted = n_body["speed_formatted"]
+            n_is_retrograde = n_body["is_retrograde"]
+            n_motion_status = n_body["motion_status"]
+            n_motion_status_ru = n_body["motion_status_ru"]
+            n_motion_symbol = n_body["motion_symbol"]
+        else:
+            # Fallback: natal chart did not contain this body (shouldn't happen
+            # for standard planets, but keep a safe default).
+            n_house_num = get_house_for_longitude(lon, natal_raw_cusps)
+            n_longitude = lon
+            n_sign_info = sign_info
+            n_sign_idx = sign_idx
+            n_sign_name_en = sign_info["name_en"]
+            n_sign_name_ru = sign_info["name_ru"]
+            n_sign_glyph = sign_info["glyph"]
+            n_formatted_dms = formatted
+            n_degree_in_sign = d
+            n_minute_in_sign = m
+            n_second_in_sign = s
+            n_speed_deg_day = speed_lon
+            n_speed_formatted = speed_info["speed_formatted"]
+            n_is_retrograde = False
+            n_motion_status = "Direct"
+            n_motion_status_ru = "Прямое"
+            n_motion_symbol = speed_info["motion_symbol"]
 
         speed_info = analyze_speed_and_motion(obj_key, speed_lon)
         if speed_info["is_retrograde"]:
@@ -230,6 +285,21 @@ def calculate_transits(
             "house": t_house_num,
             "prog_house": t_house_num,
             "natal_house": n_house_num,
+            "natal_longitude": round(n_longitude, 6),
+            "natal_sign_index": n_sign_idx,
+            "natal_sign_name_en": n_sign_name_en,
+            "natal_sign_name_ru": n_sign_name_ru,
+            "natal_sign_glyph": n_sign_glyph,
+            "natal_degree_in_sign": n_degree_in_sign,
+            "natal_minute_in_sign": n_minute_in_sign,
+            "natal_second_in_sign": n_second_in_sign,
+            "natal_formatted_dms": n_formatted_dms,
+            "natal_speed_deg_day": n_speed_deg_day,
+            "natal_speed_formatted": n_speed_formatted,
+            "natal_is_retrograde": n_is_retrograde,
+            "natal_motion_status": n_motion_status,
+            "natal_motion_status_ru": n_motion_status_ru,
+            "natal_motion_symbol": n_motion_symbol,
             "speed_deg_day": speed_lon,
             "speed_formatted": speed_info["speed_formatted"],
             "is_retrograde": speed_info["is_retrograde"],
@@ -252,7 +322,29 @@ def calculate_transits(
         t_sn_sign_idx, t_sn_d, t_sn_m, t_sn_s, t_sn_formatted = deg_to_zodiac_dms(t_sn_lon)
         t_sn_sign = ZODIAC_SIGNS[t_sn_sign_idx]
         t_sn_t_house = get_house_for_longitude(t_sn_lon, transit_raw_cusps)
-        t_sn_n_house = get_house_for_longitude(t_sn_lon, natal_raw_cusps)
+
+        # Natal South Node data from the natal chart
+        n_sn_body = _natal_for("South Node")
+        if n_sn_body:
+            t_sn_n_house = n_sn_body["house"]
+            n_sn_sign_idx = n_sn_body["sign_index"]
+            n_sn_sign_info = n_sn_body["sign_name_ru"]
+            n_sn_formatted = n_sn_body["formatted_dms"]
+            n_sn_speed = n_sn_body["speed_deg_day"]
+            n_sn_is_retro = n_sn_body["is_retrograde"]
+            n_sn_motion_status = n_sn_body["motion_status"]
+            n_sn_motion_status_ru = n_sn_body["motion_status_ru"]
+            n_sn_motion_symbol = n_sn_body["motion_symbol"]
+        else:
+            t_sn_n_house = get_house_for_longitude(t_sn_lon, natal_raw_cusps)
+            n_sn_sign_idx = t_sn_sign_idx
+            n_sn_sign_info = t_sn_sign["name_ru"]
+            n_sn_formatted = t_sn_formatted
+            n_sn_speed = t_nn["speed_deg_day"]
+            n_sn_is_retro = t_nn["is_retrograde"]
+            n_sn_motion_status = t_nn["motion_status"]
+            n_sn_motion_status_ru = t_nn["motion_status_ru"]
+            n_sn_motion_symbol = t_nn["motion_symbol"]
 
         transit_bodies_list.append({
             "id": "South Node",
@@ -274,6 +366,15 @@ def calculate_transits(
             "house": t_sn_t_house,
             "prog_house": t_sn_t_house,
             "natal_house": t_sn_n_house,
+            "natal_longitude": n_sn_body["longitude"] if n_sn_body else round(t_sn_lon, 6),
+            "natal_sign_index": n_sn_sign_idx,
+            "natal_sign_name_ru": n_sn_sign_info,
+            "natal_formatted_dms": n_sn_formatted,
+            "natal_speed_deg_day": n_sn_speed,
+            "natal_is_retrograde": n_sn_is_retro,
+            "natal_motion_status": n_sn_motion_status,
+            "natal_motion_status_ru": n_sn_motion_status_ru,
+            "natal_motion_symbol": n_sn_motion_symbol,
             "speed_deg_day": t_nn["speed_deg_day"],
             "speed_formatted": t_nn["speed_formatted"],
             "is_retrograde": t_nn["is_retrograde"],
@@ -302,7 +403,12 @@ def calculate_transits(
     t_f_idx, t_f_d, t_f_m, t_f_s, t_f_fmt = deg_to_zodiac_dms(t_fortune_lon)
     t_f_sign = ZODIAC_SIGNS[t_f_idx]
     t_f_t_house = get_house_for_longitude(t_fortune_lon, transit_raw_cusps)
-    t_f_n_house = get_house_for_longitude(t_fortune_lon, natal_raw_cusps)
+
+    # Natal Part of Fortune from the natal chart (never recompute)
+    t_f_n_house: Optional[int] = None
+    n_fortune_body = _natal_for("Fortune")
+    if n_fortune_body:
+        t_f_n_house = n_fortune_body["house"]
 
     transit_bodies_list.append({
         "id": "Fortune",
@@ -324,6 +430,15 @@ def calculate_transits(
         "house": t_f_t_house,
         "prog_house": t_f_t_house,
         "natal_house": t_f_n_house,
+        "natal_longitude": n_fortune_body["longitude"] if n_fortune_body else round(t_fortune_lon, 6),
+        "natal_sign_index": n_fortune_body["sign_index"] if n_fortune_body else t_f_idx,
+        "natal_sign_name_ru": n_fortune_body["sign_name_ru"] if n_fortune_body else t_f_sign["name_ru"],
+        "natal_formatted_dms": n_fortune_body["formatted_dms"] if n_fortune_body else t_f_fmt,
+        "natal_speed_deg_day": n_fortune_body["speed_deg_day"] if n_fortune_body else None,
+        "natal_is_retrograde": n_fortune_body["is_retrograde"] if n_fortune_body else False,
+        "natal_motion_status": n_fortune_body["motion_status"] if n_fortune_body else "Direct",
+        "natal_motion_status_ru": n_fortune_body["motion_status_ru"] if n_fortune_body else "Расчётная точка",
+        "natal_motion_symbol": n_fortune_body["motion_symbol"] if n_fortune_body else "•",
         "speed_deg_day": None,
         "speed_formatted": "N/A",
         "is_retrograde": False,

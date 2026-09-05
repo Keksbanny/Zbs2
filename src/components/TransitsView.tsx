@@ -141,12 +141,32 @@ export const TransitsView: React.FC<TransitsViewProps> = ({ natalData, onOpenFor
     URL.revokeObjectURL(url);
   };
 
-  const filteredAspects = (transData?.aspects_transit_to_natal || []).filter((asp) => {
-    if (aspectFilter === "harmonious") return asp.nature === "harmonious";
-    if (aspectFilter === "dynamic") return asp.nature === "dynamic";
-    if (aspectFilter === "exact") return asp.tightness_pct >= 80;
-    return true;
-  });
+  const order: Record<string, number> = {
+    "Sun": 1, "Moon": 2, "Mercury": 3, "Venus": 4, "Mars": 5,
+    "Jupiter": 6, "Saturn": 7, "Uranus": 8, "Neptune": 9, "Pluto": 10
+  };
+
+  const getBodyColor = (id: string) => {
+    const colors: Record<string, string> = {
+      "Sun": "#fbbf24", "Moon": "#38bdf8", "Mercury": "#a78bfa",
+      "Venus": "#f472b6", "Mars": "#f87171", "Jupiter": "#60a5fa",
+      "Saturn": "#d1d5db", "Uranus": "#2dd4bf", "Neptune": "#818cf8", "Pluto": "#f59e0b"
+    };
+    return colors[id] || "#ffffff";
+  };
+
+  const filteredAspects = (transData?.aspects_transit_to_natal || [])
+    .filter((asp) => {
+      if (aspectFilter === "harmonious") return asp.nature === "harmonious";
+      if (aspectFilter === "dynamic") return asp.nature === "dynamic";
+      if (aspectFilter === "exact") return asp.tightness_pct >= 80;
+      return true;
+    })
+    .sort((a, b) => {
+      const orderA = order[a.prog_body_id] || 99;
+      const orderB = order[b.prog_body_id] || 99;
+      return orderA - orderB;
+    });
 
   return (
     <div className="space-y-6">
@@ -466,10 +486,10 @@ export const TransitsView: React.FC<TransitsViewProps> = ({ natalData, onOpenFor
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-base font-bold text-amber-400 font-mono">
+                          <span className="text-base font-bold font-mono" style={{ color: getBodyColor(asp.prog_body_id) }}>
                             {asp.prog_body_glyph}
                           </span>
-                          <span className="text-xs font-semibold text-slate-200">
+                          <span className="text-xs font-semibold" style={{ color: getBodyColor(asp.prog_body_id) }}>
                             {asp.prog_body_name_ru}
                           </span>
                           <span
@@ -478,10 +498,10 @@ export const TransitsView: React.FC<TransitsViewProps> = ({ natalData, onOpenFor
                           >
                             {asp.aspect_glyph}
                           </span>
-                          <span className="text-xs font-semibold text-slate-200">
+                          <span className="text-xs font-semibold" style={{ color: getBodyColor(asp.natal_body_id) }}>
                             {asp.natal_body_name_ru}
                           </span>
-                          <span className="text-base font-bold text-slate-400 font-mono">
+                          <span className="text-base font-bold font-mono" style={{ color: getBodyColor(asp.natal_body_id) }}>
                             {asp.natal_body_glyph}
                           </span>
                         </div>
@@ -540,37 +560,59 @@ export const TransitsView: React.FC<TransitsViewProps> = ({ natalData, onOpenFor
                   <thead>
                     <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[10px]">
                       <th className="py-2.5 px-3">Планета / Точка</th>
-                      <th className="py-2.5 px-3">Знак Зодиака</th>
-                      <th className="py-2.5 px-3">Транзитный градус</th>
-                      <th className="py-2.5 px-3">Дом (T)</th>
-                      <th className="py-2.5 px-3">Дом (N)</th>
-                      <th className="py-2.5 px-3">Скорость в день</th>
-                      <th className="py-2.5 px-3">Статус движения</th>
+                      <th className="py-2.5 px-3" colSpan={3}>Натальное положение</th>
+                      <th className="py-2.5 px-3" colSpan={5}>Транзитное положение</th>
+                    </tr>
+                    <tr className="border-b border-slate-800 text-slate-500 uppercase tracking-wider text-[10px]">
+                      <th className="py-2 px-3">Планета</th>
+                      <th className="py-2 px-3">Знак</th>
+                      <th className="py-2 px-3">Градус</th>
+                      <th className="py-2 px-3">Дом (N)</th>
+                      <th className="py-2 px-3">Знак</th>
+                      <th className="py-2 px-3">Градус</th>
+                      <th className="py-2 px-3">Дом (T)</th>
+                      <th className="py-2 px-3">Скорость</th>
+                      <th className="py-2 px-3">Статус</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 font-mono">
-                    {transData.celestial_bodies.map((b) => (
+                    {[...transData.celestial_bodies]
+                      .sort((a, b) => (order[a.id] || 99) - (order[b.id] || 99))
+                      .map((b) => (
                       <tr key={b.id} className="hover:bg-slate-800/30 transition">
-                        <td className="py-2.5 px-3 font-sans font-medium text-slate-200 flex items-center gap-2">
-                          <span className="text-base text-amber-400">{b.glyph}</span>
+                        <td className="py-2.5 px-3 font-sans font-medium flex items-center gap-2" style={{ color: getBodyColor(b.id) }}>
+                          <span className="text-base">{b.glyph}</span>
                           <span>{b.name_ru}</span>
                         </td>
+                        {/* Natal sign */}
+                        <td className="py-2.5 px-3 text-slate-300 font-sans">
+                          <span className="mr-1.5 text-emerald-400">{b.natal_sign_glyph}</span>
+                          <span>{b.natal_sign_name_ru}</span>
+                        </td>
+                        {/* Natal degree */}
+                        <td className="py-2.5 px-3 text-emerald-300 font-bold font-mono">
+                          {b.natal_formatted_dms}
+                        </td>
+                        {/* Natal house */}
+                        <td className="py-2.5 px-3 text-emerald-400 font-bold">
+                          {b.natal_house} Дом
+                        </td>
+                        {/* Transit sign */}
                         <td className="py-2.5 px-3 text-slate-300 font-sans">
                           <span className="mr-1.5 text-amber-400">{b.sign_glyph}</span>
                           <span>{b.sign_name_ru}</span>
                         </td>
-                        <td className="py-2.5 px-3 text-amber-300 font-bold">
+                        {/* Transit degree */}
+                        <td className="py-2.5 px-3 text-amber-300 font-bold font-mono">
                           {b.formatted_dms}
                         </td>
+                        {/* Transit house */}
                         <td className="py-2.5 px-3 text-indigo-300 font-bold">
-                          {b.prog_house} Дом
+                          {b.house} Дом
                         </td>
-                        <td className="py-2.5 px-3 text-emerald-400 font-bold">
-                          {b.natal_house} Дом
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-300">
-                          {b.speed_formatted}
-                        </td>
+                        {/* Transit speed */}
+                        <td className="py-2.5 px-3 text-slate-300">{b.speed_formatted}</td>
+                        {/* Transit motion status */}
                         <td className="py-2.5 px-3 font-sans">
                           {b.is_retrograde ? (
                             <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-semibold">

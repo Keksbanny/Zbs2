@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { NatalChartResult, ProgressionsResult } from "../types";
+import { NatalChartResult, ProgressionsResult, ProgressionAspectData } from "../types";
 import { TimeInput } from "./TimeInput";
 import { CityLocationPicker, LocationData } from "./CityLocationPicker";
+import { AspectsColumnsTable } from "./AspectsColumnsTable";
 import {
   Calendar,
   Sparkles,
@@ -65,8 +66,8 @@ export const ProgressionsView: React.FC<ProgressionsViewProps> = ({ natalData, o
         target_city: loc.cityName,
         target_country: loc.countryName,
         target_timezone: loc.timezoneStr,
-        house_progression_method: "solar_arc_ra",
-        max_aspect_orb: 1.0,
+        house_progression_method: "naibod",
+        max_aspect_orb: 3.0,
         natal_chart: natalData,
       };
 
@@ -125,6 +126,24 @@ export const ProgressionsView: React.FC<ProgressionsViewProps> = ({ natalData, o
     link.click();
     URL.revokeObjectURL(url);
   };
+
+  // ── Split aspects: classical planets → main table; additional points → "Другие аспекты" ──
+  const mainPlanetIds = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+  const aspects = progData?.aspects_prog_to_natal ?? [];
+  const mainAspects = aspects.filter((a) => mainPlanetIds.includes(a.prog_body_id));
+  const otherAspects = aspects.filter((a) => !mainPlanetIds.includes(a.prog_body_id));
+
+  // Порядок планет
+  const order: Record<string, number> = {
+    "Sun": 1, "Moon": 2, "Mercury": 3, "Venus": 4, "Mars": 5,
+    "Jupiter": 6, "Saturn": 7, "Uranus": 8, "Neptune": 9, "Pluto": 10
+  };
+
+  const sortedBodies = progData ? [...progData.celestial_bodies].sort((a, b) => {
+    const orderA = order[a.id] || 99;
+    const orderB = order[b.id] || 99;
+    return orderA - orderB;
+  }) : [];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -362,121 +381,101 @@ export const ProgressionsView: React.FC<ProgressionsViewProps> = ({ natalData, o
 
           {/* 1. SubTab: Aspects Prog to Natal */}
           {subTab === "aspects" && (
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-amber-400" />
-                  <span>Прогрессивные аспекты к Натальной карте (P → N)</span>
-                </h3>
-                <span className="text-xs text-slate-400 font-mono">
-                  Всего: {progData.aspects_prog_to_natal.length}
-                </span>
+            <>
+              {/* ── Main table: classical planets → aspect → natal planet ── */}
+              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-amber-400" />
+                    <span>Прогрессивные аспекты планет к натальной карте (P → N)</span>
+                  </h3>
+                  <span className="text-xs text-slate-400 font-mono">
+                    Всего: {mainAspects.length}
+                  </span>
+                </div>
+
+                {mainAspects.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-500">
+                    В пределах заданного орбиса аспектов не найдено.
+                  </div>
+                ) : (
+                  <AspectsColumnsTable aspects={mainAspects} />
+                )}
               </div>
 
-              {progData.aspects_prog_to_natal.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
-                  В пределах заданного орбиса аспектов не найдено.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-800 text-slate-400">
-                        <th className="py-2.5 px-3 font-semibold">Прогрессивный фактор (P)</th>
-                        <th className="py-2.5 px-3 font-semibold">Аспект</th>
-                        <th className="py-2.5 px-3 font-semibold">Натальный фактор (N)</th>
-                        <th className="py-2.5 px-3 font-semibold">Орбис</th>
-                        <th className="py-2.5 px-3 font-semibold">Динамика</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Точность</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/50">
-                      {progData.aspects_prog_to_natal.map((asp, idx) => (
-                        <tr
-                          key={idx}
-                          className="hover:bg-slate-800/40 transition group"
-                        >
-                          {/* Progressed factor */}
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-2">
-                              <span className="w-6 h-6 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs">
-                                {asp.prog_body_glyph}
-                              </span>
-                              <span className="font-semibold text-slate-200">
-                                {asp.prog_body_name_ru}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Aspect */}
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="font-bold text-sm"
-                                style={{ color: asp.color }}
-                              >
-                                {asp.aspect_glyph}
-                              </span>
-                              <span className="text-slate-300 font-medium">
-                                {asp.aspect_name_ru}
-                              </span>
-                              <span className="text-[10px] text-slate-500 font-mono">
-                                ({asp.aspect_angle}°)
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Natal factor */}
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-2">
-                              <span className="w-6 h-6 rounded bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs">
-                                {asp.natal_body_glyph}
-                              </span>
-                              <span className="font-semibold text-slate-300">
-                                {asp.natal_body_name_ru}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Orb */}
-                          <td className="py-2.5 px-3 font-mono text-slate-300">
-                            {asp.orb_formatted}
-                          </td>
-
-                          {/* Status */}
-                          <td className="py-2.5 px-3">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                                asp.is_applying
-                                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                                  : "bg-slate-800 text-slate-400"
-                              }`}
-                            >
-                              {asp.status_ru}
-                            </span>
-                          </td>
-
-                          {/* Tightness */}
-                          <td className="py-2.5 px-3 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <div className="w-12 bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                                <div
-                                  className="bg-amber-400 h-full rounded-full"
-                                  style={{ width: `${asp.tightness_pct}%` }}
-                                />
-                              </div>
-                              <span className="text-[11px] font-mono text-slate-400">
-                                {asp.tightness_pct}%
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              {/* ── Other aspects: additional points ── */}
+              {otherAspects.length > 0 && (
+                <div className="border-2 border-pink-500/50 rounded-2xl overflow-hidden shadow-xl bg-slate-900/80">
+                  <div className="px-5 py-3 bg-pink-500/10 border-b border-pink-500/30 flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-pink-300 flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-pink-400" />
+                      <span>Другие аспекты</span>
+                    </h3>
+                    <span className="text-xs text-pink-300/70 font-mono">
+                      Всего: {otherAspects.length}
+                    </span>
+                  </div>
+                  <div className="p-5 space-y-3">
+                    <p className="text-xs text-slate-400">
+                      Аспекты дополнительных точек и объектов (узлы, Лилит, Хирон, углы).
+                    </p>
+                    <AspectsColumnsTable aspects={otherAspects} />
+                  </div>
                 </div>
               )}
-            </div>
+
+              {/* ── Houses: natal vs progressed cusps ── */}
+              <div className="border-2 border-pink-500/50 rounded-2xl overflow-hidden shadow-xl bg-slate-900/80">
+                <div className="px-5 py-3 bg-pink-500/10 border-b border-pink-500/30 flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-pink-300 flex items-center gap-2">
+                    <Home className="w-4 h-4 text-pink-400" />
+                    <span>Дома</span>
+                  </h3>
+                </div>
+                <div className="p-5">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b border-pink-500/30 text-slate-300">
+                          <th className="py-2.5 px-3 font-semibold">Дом</th>
+                          <th className="py-2.5 px-3 font-semibold">Натальный куспид</th>
+                          <th className="py-2.5 px-3 font-semibold">Прогрессивный куспид</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/50">
+                        {Array.from({ length: 12 }, (_, i) => i + 1).map((houseNum) => {
+                          const natalHouse = natalData.houses_data.houses.find((h) => h.number === houseNum);
+                          const progHouse = progData.houses_data.houses.find((h) => h.number === houseNum);
+                          return (
+                            <tr key={houseNum} className="hover:bg-slate-800/40 transition">
+                              <td className="py-2.5 px-3 font-bold text-amber-400">{houseNum}</td>
+                              <td className="py-2.5 px-3">
+                                {natalHouse && (
+                                  <span className="flex items-center gap-1.5">
+                                    <span className="text-slate-400">{natalHouse.sign_glyph}</span>
+                                    <span className="text-slate-200 font-medium">{natalHouse.sign_name_ru}</span>
+                                    <span className="font-mono text-slate-300">{natalHouse.formatted_dms}</span>
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3">
+                                {progHouse && (
+                                  <span className="flex items-center gap-1.5">
+                                    <span className="text-slate-400">{progHouse.sign_glyph}</span>
+                                    <span className="text-slate-200 font-medium">{progHouse.sign_name_ru}</span>
+                                    <span className="font-mono text-amber-300">{progHouse.formatted_dms}</span>
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </>
           )}
 
           {/* 2. SubTab: Bodies */}
@@ -502,7 +501,7 @@ export const ProgressionsView: React.FC<ProgressionsViewProps> = ({ natalData, o
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/50">
-                    {progData.celestial_bodies.map((b) => (
+                    {sortedBodies.map((b) => (
                       <tr key={b.id} className="hover:bg-slate-800/40 transition">
                         <td className="py-2.5 px-3">
                           <div className="flex items-center gap-2">

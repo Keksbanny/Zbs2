@@ -1,6 +1,6 @@
 import React from "react";
 import { NatalChartResult } from "../types";
-import { Calendar, Globe2, Clock, Compass, MapPin, Building2, Calculator, Sparkles, Navigation } from "lucide-react";
+import { Calendar, Globe2, Clock, Compass, MapPin, Building2, Pencil, Sparkles } from "lucide-react";
 
 export interface CalcContextInfo {
   typeLabel: string; // e.g. "Вторичные прогрессии", "Символические дирекции", "Транзиты"
@@ -87,7 +87,7 @@ export const NatalDataBlock: React.FC<NatalDataBlockProps> = ({
     .filter((s) => s && s.trim() && s !== "—")
     .join(", ");
 
-  const natalRows: { icon: React.ReactNode; label: string; value: string }[] = [
+  const natalRows: { icon: React.ReactNode; label: string; value: string; isHighlight?: boolean }[] = [
     {
       icon: <Calendar className="w-3.5 h-3.5" />,
       label: "Дата и время рождения",
@@ -95,12 +95,12 @@ export const NatalDataBlock: React.FC<NatalDataBlockProps> = ({
     },
     {
       icon: <Globe2 className="w-3.5 h-3.5" />,
-      label: "Всемирное время рождения",
+      label: "Всемирное время",
       value: utcDatetime,
     },
     {
       icon: <Clock className="w-3.5 h-3.5" />,
-      label: "Местное звёздное время",
+      label: "Звёздное время",
       value: time_data.lst_formatted,
     },
     {
@@ -110,17 +110,22 @@ export const NatalDataBlock: React.FC<NatalDataBlockProps> = ({
     },
     {
       icon: <MapPin className="w-3.5 h-3.5" />,
-      label: "Координаты рождения",
+      label: "Координаты",
       value: formatCoordsRu(input_params.latitude_formatted, input_params.longitude_formatted),
-    },
-    {
-      icon: <Building2 className="w-3.5 h-3.5" />,
-      label: "Город рождения",
-      value: cityLocation || input_params.city_name || "Не указан",
     },
   ];
 
-  // Calculation target rows (if calcContext provided)
+  const editButton = onOpenForm && (
+    <button
+      onClick={onOpenForm}
+      className="flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 font-medium transition px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/25 border border-amber-500/30 shadow-sm mt-2 w-full justify-center"
+      title="Изменить данные рождения"
+    >
+      <Pencil className="w-3.5 h-3.5 text-amber-400" />
+      <span>Изменить данные</span>
+    </button>
+  );
+
   const calcCity = [
     calcContext?.cityName,
     calcContext?.regionName,
@@ -139,90 +144,68 @@ export const NatalDataBlock: React.FC<NatalDataBlockProps> = ({
     ? `${formatRu(calcTargetDatetimeStr)}${calcOffsetStr}`
     : "";
 
+  const calcRows: { icon: React.ReactNode; label: string; value: string; isHighlight?: boolean }[] = [
+    {
+      icon: <Calendar className="w-3.5 h-3.5" />,
+      label: "Дата и время рождения",
+      value: birthDatetime,
+    },
+    {
+      icon: <Building2 className="w-3.5 h-3.5" />,
+      label: "Город рождения",
+      value: cityLocation || input_params.city_name || "Не указан",
+    },
+    {
+      icon: <Compass className="w-3.5 h-3.5" />,
+      label: "Координаты и дома",
+      value: `${formatCoordsRu(input_params.latitude_formatted, input_params.longitude_formatted)} • ${houses_data.house_system_name}`,
+    },
+    {
+      icon: <Sparkles className="w-3.5 h-3.5" />,
+      label: `Дата и время расчёта (${calcContext?.typeLabel || ""})`,
+      value: formattedCalcDatetime,
+      isHighlight: true,
+    },
+    {
+      icon: <MapPin className="w-3.5 h-3.5" />,
+      label: "Город расчёта",
+      value: calcCity,
+    },
+    {
+      icon: <Clock className="w-3.5 h-3.5" />,
+      label: "Часовой пояс / телеметрия",
+      value: `${calcContext?.timezoneStr || "Авто"} ${calcContext?.utcOffsetFormatted ? `(${calcContext.utcOffsetFormatted})` : ""}${calcContext?.extraDetail ? ` • ${calcContext.extraDetail}` : ""}`,
+    },
+  ];
+
+  const rowsToDisplay = calcContext ? calcRows : natalRows;
+
   return (
-    <div className="bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-white flex items-center gap-2">
+    <div className="space-y-2 py-1">
+      <div className="flex items-center justify-between pb-2 border-b border-slate-800/60">
+        <h2 className="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
           <Calendar className="w-4 h-4 text-amber-400" />
-          <span>Исходные данные натальной карты</span>
-          {calcContext && (
-            <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 font-normal">
-              + {calcContext.typeLabel}
-            </span>
-          )}
+          <span>{calcContext ? `Исходные данные и расчёт (${calcContext.typeLabel})` : "Исходные данные натальной карты"}</span>
         </h2>
-        {onOpenForm && (
-          <button
-            onClick={onOpenForm}
-            className="flex items-center gap-1.5 text-xs text-pink-400 hover:text-pink-300 font-medium transition"
-            title="Открыть форму для изменения данных рождения"
-          >
-            <Calculator className="w-3.5 h-3.5" />
-            <span>Рассчитать натальную карту</span>
-          </button>
-        )}
       </div>
 
-      {/* Natal Data Table */}
-      <div className="rounded-xl border border-slate-800 bg-slate-950/60 divide-y divide-slate-800/70">
-        {natalRows.map((row, idx) => (
+      <div className="divide-y divide-slate-800/40 text-xs">
+        {rowsToDisplay.map((row, idx) => (
           <div
             key={idx}
-            className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-4 px-4 py-2.5"
+            className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-2 px-0.5 gap-0.5 sm:gap-4"
           >
-            <div className="flex items-center gap-2 text-slate-400 text-xs w-full sm:w-56 shrink-0">
-              <span className="text-amber-500/80">{row.icon}</span>
-              <span className="font-medium">{row.label}</span>
+            <div className="flex items-center gap-2 text-slate-400 font-medium shrink-0">
+              <span className="text-amber-400/80">{row.icon}</span>
+              <span>{row.label}</span>
             </div>
-            <div className="text-sm text-slate-100 font-medium">{row.value}</div>
+            <div className={`font-medium sm:text-right ${row.isHighlight ? "text-amber-300 font-semibold" : "text-slate-100"}`}>
+              {row.value}
+            </div>
           </div>
         ))}
+        {editButton}
       </div>
-
-      {/* Calculation Context Block (if active) */}
-      {calcContext && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-              <Navigation className="w-3.5 h-3.5 text-amber-400" />
-              <span>Параметры расчёта: {calcContext.typeLabel}</span>
-            </span>
-            <span className="text-[11px] font-mono text-amber-400/90 font-medium">
-              {calcContext.targetDate} {calcContext.targetTime.slice(0, 5)}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <div className="bg-slate-950/80 border border-slate-800/90 rounded-lg p-2.5">
-              <span className="text-slate-400 block text-[11px] mb-0.5">Дата и время расчёта:</span>
-              <span className="text-slate-100 font-semibold">{formattedCalcDatetime}</span>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/90 rounded-lg p-2.5">
-              <span className="text-slate-400 block text-[11px] mb-0.5">Город расчёта:</span>
-              <span className="text-slate-100 font-semibold truncate block" title={calcCity}>
-                {calcCity}
-              </span>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/90 rounded-lg p-2.5">
-              <span className="text-slate-400 block text-[11px] mb-0.5">Часовой пояс расчёта:</span>
-              <span className="text-slate-100 font-mono font-medium truncate block">
-                {calcContext.timezoneStr || "Автоматически"}
-                {calcContext.utcOffsetFormatted ? ` (${calcContext.utcOffsetFormatted})` : ""}
-              </span>
-            </div>
-          </div>
-
-          {calcContext.extraDetail && (
-            <div className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-1.5 flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>{calcContext.extraDetail}</span>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };
-

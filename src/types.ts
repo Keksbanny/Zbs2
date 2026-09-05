@@ -34,6 +34,22 @@ export interface CelestialBody {
   is_aspectable: boolean;
   formatted_text: string;
   formatted_text_ru: string;
+  // Natal data fields (used by Transits & Progressions views)
+  natal_longitude?: number;
+  natal_sign_index?: number;
+  natal_sign_name_en?: string;
+  natal_sign_name_ru?: string;
+  natal_sign_glyph?: string;
+  natal_degree_in_sign?: number;
+  natal_minute_in_sign?: number;
+  natal_second_in_sign?: number;
+  natal_formatted_dms?: string;
+  natal_speed_deg_day?: number | null;
+  natal_speed_formatted?: string;
+  natal_is_retrograde?: boolean;
+  natal_motion_status?: string;
+  natal_motion_status_ru?: string;
+  natal_motion_symbol?: string;
 }
 
 export interface AnglePoint {
@@ -140,11 +156,19 @@ export interface ProgressionAspectData {
   prog_body_name_ru: string;
   prog_body_glyph: string;
   prog_body_lon: number;
+  prog_body_sign_name_ru: string;
+  prog_body_sign_glyph: string;
+  prog_body_formatted_dms: string;
+  prog_body_house: number;
   natal_body_id: string;
   natal_body_name_en: string;
   natal_body_name_ru: string;
   natal_body_glyph: string;
   natal_body_lon: number;
+  natal_body_sign_name_ru: string;
+  natal_body_sign_glyph: string;
+  natal_body_formatted_dms: string;
+  natal_body_house: number;
   aspect_id: string;
   aspect_name_en: string;
   aspect_name_ru: string;
@@ -153,6 +177,7 @@ export interface ProgressionAspectData {
   actual_separation: number;
   orb_deg: number;
   orb_formatted: string;
+  orb_short?: string;
   max_orb: number;
   tightness_pct: number;
   is_applying: boolean;
@@ -248,6 +273,7 @@ export interface ProgressionTelemetry {
   equivalent_ephemeris_datetime: string;
   solar_arc_ra_deg: number;
   solar_arc_lon_deg: number;
+  naibod_arc_deg: number;
 }
 
 export interface ProgressionsResult {

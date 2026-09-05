@@ -94,9 +94,9 @@ export const AstroSummaryCard: React.FC<AstroSummaryCardProps> = ({ data }) => {
       {/* Astronomical & Ephemeris Telemetry Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 pt-3 border-t border-slate-800/80 text-[11px]">
         <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span className="text-slate-500 block text-[10px]">Дата & Время UTC</span>
+          <span className="text-slate-500 block text-[10px]">Город</span>
           <span className="font-mono font-medium text-slate-200 block mt-0.5">
-            {time_data.utc_datetime_str.replace("T", " ")}
+            {input_params.city_name}{input_params.region_name ? `, ${input_params.region_name}` : ''}, {input_params.country_name}
           </span>
         </div>
 
@@ -106,19 +106,11 @@ export const AstroSummaryCard: React.FC<AstroSummaryCardProps> = ({ data }) => {
             {input_params.latitude_formatted}, {input_params.longitude_formatted}
           </span>
         </div>
-        {input_params.region_name && (
-          <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-            <span className="text-slate-500 block text-[10px]">Город</span>
-            <span className="font-mono font-medium text-slate-200 block mt-0.5">
-              {input_params.city_name}{input_params.region_name ? `, ${input_params.region_name}` : ''}, {input_params.country_name}
-            </span>
-          </div>
-        )}
 
         <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span className="text-slate-500 block text-[10px]">Julian Day (UT)</span>
-          <span className="font-mono font-medium text-amber-300 block mt-0.5">
-            {time_data.julian_day_ut.toFixed(5)}
+          <span className="text-slate-500 block text-[10px]">Дата & Время UTC</span>
+          <span className="font-mono font-medium text-slate-200 block mt-0.5">
+            {time_data.utc_datetime_str.replace("T", " ")}
           </span>
         </div>
 

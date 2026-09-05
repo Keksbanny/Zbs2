@@ -30,6 +30,12 @@ from .aspects import calculate_angular_separation
 # Mean tropical year in days (Standard astronomical constant used in Swiss Ephemeris & Western astrology)
 TROPICAL_YEAR_DAYS = 365.24219879
 
+# Naibod constant: mean solar daily motion in Right Ascension (degrees per ephemeris day).
+# = 360.0 / TROPICAL_YEAR_DAYS = 59'08" = 0.9856473354 deg/day.
+# In day-for-a-year Secondary Progressions this is the rate (deg per progressed year)
+# at which the Meridian/Angles (RAMC/ARMC) advance under the Naibod method.
+NAIBOD_MEAN_SUN_RA_PER_DAY = 360.0 / TROPICAL_YEAR_DAYS
+
 def format_deg_min_short(deg_val: float) -> str:
     """Formats degree value to exact D°MM' format (e.g., 20°22' or 2°50' or 0°05')."""
     _, d, m, s, _ = deg_to_zodiac_dms(deg_val)
@@ -109,7 +115,7 @@ def calculate_secondary_progressions(
     target_city: str = "",
     target_country: str = "",
     target_timezone_str: str = "",
-    house_progression_method: str = "solar_arc_ra", # "solar_arc_ra", "quotidian", "solar_arc_lon"
+    house_progression_method: str = "naibod", # "naibod", "solar_arc_ra", "quotidian", "solar_arc_lon"
     max_aspect_orb: float = 3.0,
     include_minor_aspects: bool = False,
     custom_orbs: Optional[Dict[str, float]] = None
@@ -229,6 +235,24 @@ def calculate_secondary_progressions(
         prog_vertex_deg = prog_ascmc_tuple[3] % 360.0
         prog_ep_deg = prog_ascmc_tuple[4] % 360.0
         method_desc = "Солнечная дуга долготы (Solar Arc in Longitude)"
+    elif house_progression_method == "naibod":
+        # Naibod method: advance the angles (RAMC/ARMC) by the MEAN solar motion in Right
+        # Ascension, multiplied by the elapsed age in years. NOT a Solar Arc — no use of the
+        # actual progressed Sun's RA difference. The progressed ARMC is then used to compute
+        # Ascendant, MC and all 12 house cusps with the selected house system (Placidus etc.).
+        natal_armc = natal_houses["armc_deg"]
+        naibod_arc = elapsed_years * NAIBOD_MEAN_SUN_RA_PER_DAY
+        prog_armc_deg = (natal_armc + naibod_arc) % 360.0
+        eps_res, _ = swe.calc_ut(jd_prog_ut, swe.ECL_NUT, 0)
+        eps = eps_res[0] if eps_res else 23.4392911
+
+        prog_cusps_tuple, prog_ascmc_tuple = swe.houses_armc(prog_armc_deg, tgt_lat, eps, hsys_code.encode("ascii"))
+        prog_raw_cusps = list(prog_cusps_tuple[:12])
+        prog_asc_deg = prog_ascmc_tuple[0] % 360.0
+        prog_mc_deg = prog_ascmc_tuple[1] % 360.0
+        prog_vertex_deg = prog_ascmc_tuple[3] % 360.0
+        prog_ep_deg = prog_ascmc_tuple[4] % 360.0
+        method_desc = "Метод Найбода: продвижение RAMC/ARMC по среднему солнечному движению в прямом восхождении (Naibod)"
     else:
         # Default: True Solar Arc in Right Ascension (ARMC + RA Sun Arc)
         natal_armc = natal_houses["armc_deg"]
@@ -669,6 +693,17 @@ def calculate_secondary_progressions(
                         orb_deg=orb_diff
                     )
 
+                    # Extract sign and formatted degree for progressive body
+                    p_sign_idx, p_d, p_m, p_s, p_fmt = deg_to_zodiac_dms(p_lon)
+                    p_sign_info = ZODIAC_SIGNS[p_sign_idx]
+                    # House for progressed body
+                    p_house = pb.get("prog_house", pb.get("house", 1 if p_id == "ASC" else 10 if p_id == "MC" else 1))
+                    # Extract sign and formatted degree for natal body
+                    n_sign_idx, n_d, n_m, n_s, n_fmt = deg_to_zodiac_dms(n_lon)
+                    n_sign_info = ZODIAC_SIGNS[n_sign_idx]
+                    # House for natal body
+                    n_house = nb.get("house", 1 if n_id == "ASC" else 10 if n_id == "MC" else 1)
+
                     prog_to_natal_aspects.append({
                         "type": "prog_to_natal",
                         "prog_body_id": p_id,
@@ -676,11 +711,19 @@ def calculate_secondary_progressions(
                         "prog_body_name_ru": pb["name_ru"],
                         "prog_body_glyph": pb["glyph"],
                         "prog_body_lon": round(p_lon, 6),
+                        "prog_body_sign_name_ru": p_sign_info["name_ru"],
+                        "prog_body_sign_glyph": p_sign_info["glyph"],
+                        "prog_body_formatted_dms": p_fmt,
+                        "prog_body_house": p_house,
                         "natal_body_id": n_id,
                         "natal_body_name_en": nb["name_en"],
                         "natal_body_name_ru": nb["name_ru"],
                         "natal_body_glyph": nb["glyph"],
                         "natal_body_lon": round(n_lon, 6),
+                        "natal_body_sign_name_ru": n_sign_info["name_ru"],
+                        "natal_body_sign_glyph": n_sign_info["glyph"],
+                        "natal_body_formatted_dms": n_fmt,
+                        "natal_body_house": n_house,
                         "aspect_id": asp_def["id"],
                         "aspect_name_en": asp_def["name_en"],
                         "aspect_name_ru": asp_def["name_ru"],
@@ -895,6 +938,7 @@ def calculate_secondary_progressions(
             "equivalent_ephemeris_datetime": prog_datetime_full_str,
             "solar_arc_ra_deg": round(solar_arc_ra, 4),
             "solar_arc_lon_deg": round(solar_arc_lon, 4),
+            "naibod_arc_deg": round(elapsed_years * NAIBOD_MEAN_SUN_RA_PER_DAY, 6),
         },
         "houses_data": {
             "house_system_code": hsys_code,

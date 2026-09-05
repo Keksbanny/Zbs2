@@ -65,7 +65,24 @@ export const CityLocationPicker: React.FC<CityLocationPickerProps> = ({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showManualSetup, setShowManualSetup] = useState(false);
-  const [suggestions, setSuggestions] = useState<CityOption[]>(WORLD_CITIES.slice(0, 15));
+  const [suggestions, setSuggestions] = useState<CityOption[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+
+  const fetchSuggestions = async (query: string) => {
+    if (!query.trim()) return;
+    setLoadingSuggestions(true);
+    try {
+      const res = await fetch(`/api/cities?q=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const data: any[] = await res.json();
+        setSuggestions(data.slice(0, 25));
+      }
+    } catch (err) {
+      console.error("Fetch suggestions error:", err);
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  };
 
   const [latInput, setLatInput] = useState(location.latitude.toString());
   const [lonInput, setLonInput] = useState(location.longitude.toString());
@@ -136,19 +153,7 @@ export const CityLocationPicker: React.FC<CityLocationPickerProps> = ({
       return;
     }
 
-    const qNorm = query.toLowerCase().trim()
-      .replace(/[ёе]/g, "е")
-      .replace(/[^a-zа-я0-9\s]/gi, "");
-
-    const matches = WORLD_CITIES.filter((c) => {
-      const n = (c.name || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
-      const ne = (c.name_en || "").toLowerCase().replace(/[^a-z0-9\s]/gi, "");
-      const co = (c.country || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
-      const coe = (c.country_en || "").toLowerCase().replace(/[^a-z0-9\s]/gi, "");
-      const reg = (c.region || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
-      return n.includes(qNorm) || ne.includes(qNorm) || co.includes(qNorm) || coe.includes(qNorm) || reg.includes(qNorm);
-    });
-    setSuggestions(matches.slice(0, 30));
+    fetchSuggestions(query);
     setIsDropdownOpen(true);
   };
 
@@ -280,7 +285,9 @@ export const CityLocationPicker: React.FC<CityLocationPickerProps> = ({
         {isDropdownOpen && (
           <div className="absolute left-0 right-0 top-full mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto divide-y divide-slate-800/60">
             <div className="p-2 bg-slate-950/80 text-[10px] uppercase font-bold tracking-wider text-slate-400 sticky top-0 flex items-center justify-between border-b border-slate-800">
-              <span>Города мира ({suggestions.length})</span>
+              {loadingSuggestions ? (
+                <span className="text-slate-400 font-medium">Ищу город...</span>
+              ) : <span>Города мира ({suggestions.length})</span>}
               <span className="text-slate-500 font-normal">Автоматические координаты и часовой пояс</span>
             </div>
 

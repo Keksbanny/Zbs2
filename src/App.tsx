@@ -14,6 +14,10 @@ import { ProgressionsView } from "./components/ProgressionsView";
 import { DirectionsView } from "./components/DirectionsView";
 import { TransitsView } from "./components/TransitsView";
 import { NatalDataBlock } from "./components/NatalDataBlock";
+import { HouseFormulasView } from "./components/HouseFormulasView";
+import { BinhuTable } from "./components/BinhuTable";
+import { WesternTropicalTable } from "./components/WesternTropicalTable";
+import { UniversalInterpretationView } from "./components/UniversalInterpretationView";
 import {
   Compass,
   Sparkles,
@@ -35,7 +39,7 @@ export default function App() {
     "natal" | "progressions" | "directions" | "transits"
   >("natal");
   const [activeTab, setActiveTab] = useState<
-    "wheel" | "planets" | "houses" | "aspects" | "speeds" | "report"
+    "wheel" | "planets" | "houses" | "aspects" | "speeds" | "report" | "house_formulas" | "interpretation"
   >("wheel");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +70,7 @@ export default function App() {
       setChartData(data);
       setSelectedBody(null);
       setShowForm(false);
+      localStorage.setItem("astro_last_chart", JSON.stringify(data));
     } catch (err: any) {
       console.error("Calculation failed:", err);
       setError(err.message || "Не удалось выполнить астрономический расчёт");
@@ -74,8 +79,20 @@ export default function App() {
     }
   };
 
-  // Perform initial calculation on mount with standard default parameters
+  // Perform initial calculation or load from localStorage on mount
   useEffect(() => {
+    const saved = localStorage.getItem("astro_last_chart");
+    if (saved) {
+      try {
+        const parsed: NatalChartResult = JSON.parse(saved);
+        if (parsed && parsed.input_params) {
+          setChartData(parsed);
+          return;
+        }
+      } catch (e) {
+        console.error("Failed to parse saved chart from localStorage:", e);
+      }
+    }
     handleCalculate({
       birth_date: "1990-05-15",
       birth_time: "14:30:00",
@@ -213,8 +230,8 @@ export default function App() {
           <div className="lg:col-span-7 space-y-6">
             {chartData && (
               <>
-                {/* 1. Summary & Telemetry card */}
-                <AstroSummaryCard data={chartData} />
+                {/* 1. Summary & Telemetry card - Removed as requested */}
+                {/* <AstroSummaryCard data={chartData} /> */}
 
                 {/* 2. Planet Inspector Detail (shown when planet is selected) */}
                 {selectedBody && (
@@ -275,6 +292,30 @@ export default function App() {
                   >
                     <Layers className="w-4 h-4 text-amber-400" />
                     <span>Аспекты ({chartData.aspects.length})</span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab("house_formulas")}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+                      activeTab === "house_formulas"
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                    }`}
+                  >
+                    <Calculator className="w-4 h-4 text-amber-400" />
+                    <span>Формулы</span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab("interpretation")}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+                      activeTab === "interpretation"
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                    }`}
+                  >
+                    <Sparkles className="w-4 h-4 text-amber-400" />
+                    <span>Интерпретация</span>
                   </button>
 
                   <button
@@ -347,6 +388,23 @@ export default function App() {
 
                   {activeTab === "report" && (
                     <TextReportView reportRu={chartData.formatted_text_ru} />
+                  )}
+
+                  {activeTab === "house_formulas" && (
+                    <div className="space-y-6">
+                      {chartData.houses_data.house_system_code === 'K' ? (
+                        <>
+                          <HouseFormulasView chart={chartData} />
+                          <BinhuTable chart={chartData} />
+                        </>
+                      ) : (
+                        <WesternTropicalTable chart={chartData} />
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === "interpretation" && (
+                    <UniversalInterpretationView chart={chartData} />
                   )}
                 </div>
               </>

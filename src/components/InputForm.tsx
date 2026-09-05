@@ -127,6 +127,7 @@ export const InputForm: React.FC<InputFormProps> = ({ onCalculate, isLoading, in
   const [citySearch, setCitySearch] = useState(initialParams?.city_name ? `${initialParams.city_name}, ${initialParams.country_name}` : "Москва, Россия");
   const [citySuggestions, setCitySuggestions] = useState<CityOption[]>([]);
   const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
+  const [loadingCitySuggestions, setLoadingCitySuggestions] = useState(false);
 
   // Resolve historical timezone from backend whenever date, time, timezone, or coords change
   useEffect(() => {
@@ -200,6 +201,22 @@ export const InputForm: React.FC<InputFormProps> = ({ onCalculate, isLoading, in
   }, [initialParams]);
 
   // Search filter for cities
+  const fetchCitySuggestions = async (query: string) => {
+    if (!query.trim()) return;
+    setLoadingCitySuggestions(true);
+    try {
+      const res = await fetch(`/api/cities?q=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const data: any[] = await res.json();
+        setCitySuggestions(data.slice(0, 25));
+      }
+    } catch (err) {
+      console.error("Fetch city suggestions error:", err);
+    } finally {
+      setLoadingCitySuggestions(false);
+    }
+  };
+
   const handleCitySearchChange = (val: string) => {
     setCitySearch(val);
     if (!val.trim()) {
@@ -207,19 +224,7 @@ export const InputForm: React.FC<InputFormProps> = ({ onCalculate, isLoading, in
       setIsCityDropdownOpen(true);
       return;
     }
-    const qNorm = val.toLowerCase().trim()
-      .replace(/[ёе]/g, "е")
-      .replace(/[^a-zа-я0-9\s]/gi, "");
-    
-    const matches = WORLD_CITIES.filter((c) => {
-      const n = (c.name || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
-      const ne = (c.name_en || "").toLowerCase().replace(/[^a-z0-9\s]/gi, "");
-      const co = (c.country || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
-      const coe = (c.country_en || "").toLowerCase().replace(/[^a-z0-9\s]/gi, "");
-      const reg = (c.region || "").toLowerCase().replace(/[ёе]/g, "е").replace(/[^a-zа-я0-9\s]/gi, "");
-      return n.includes(qNorm) || ne.includes(qNorm) || co.includes(qNorm) || coe.includes(qNorm) || reg.includes(qNorm);
-    });
-    setCitySuggestions(matches.slice(0, 30));
+    fetchCitySuggestions(val);
     setIsCityDropdownOpen(true);
   };
 
@@ -294,9 +299,6 @@ export const InputForm: React.FC<InputFormProps> = ({ onCalculate, isLoading, in
             <Compass className="w-5 h-5 text-amber-400" />
             <span>Данные рождения</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Точные координаты, дата, время и часовой пояс для расчёта Swiss Ephemeris
-          </p>
         </div>
 
         {/* Quick Presets */}
@@ -376,6 +378,12 @@ export const InputForm: React.FC<InputFormProps> = ({ onCalculate, isLoading, in
             {/* Dropdown with suggestions */}
             {isCityDropdownOpen && (
               <div className="absolute left-0 right-0 top-full mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 max-h-56 overflow-y-auto">
+                <div className="p-2 bg-slate-950/80 text-[10px] uppercase font-bold tracking-wider text-slate-400 sticky top-0 flex items-center justify-between border-b border-slate-800">
+                  {loadingCitySuggestions ? (
+                    <span className="text-slate-400 font-medium">Ищу город...</span>
+                  ) : <span>Город рождения ({citySuggestions.length})</span>}
+                  <span className="text-slate-500 font-normal">Автоматические координаты и часовой пояс</span>
+                </div>
                 {citySuggestions.map((c, idx) => {
                   const label = [c.name, c.region, c.country].filter(Boolean).join(", ");
                   return (

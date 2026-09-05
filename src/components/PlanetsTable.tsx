@@ -15,7 +15,19 @@ export const PlanetsTable: React.FC<PlanetsTableProps> = ({
 }) => {
   const [filterType, setFilterType] = useState<"all" | "planets" | "points">("all");
 
-  const filtered = bodies.filter((b) => {
+  // Порядок планет (светила, личные, социальные, высшие, узлы/точки)
+  const order: Record<string, number> = {
+    "Sun": 1, "Moon": 2, "Mercury": 3, "Venus": 4, "Mars": 5,
+    "Jupiter": 6, "Saturn": 7, "Uranus": 8, "Neptune": 9, "Pluto": 10
+  };
+
+  const sortedBodies = [...bodies].sort((a, b) => {
+    const orderA = order[a.id] || 99;
+    const orderB = order[b.id] || 99;
+    return orderA - orderB;
+  });
+
+  const filtered = sortedBodies.filter((b) => {
     if (filterType === "planets") return b.swe_id !== null && b.swe_id !== undefined;
     if (filterType === "points") return b.swe_id === null || b.swe_id === undefined;
     return true;

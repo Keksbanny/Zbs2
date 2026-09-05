@@ -40,6 +40,20 @@ export const AspectsTable: React.FC<AspectsTableProps> = ({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const order: Record<string, number> = {
+    "Sun": 1, "Moon": 2, "Mercury": 3, "Venus": 4, "Mars": 5,
+    "Jupiter": 6, "Saturn": 7, "Uranus": 8, "Neptune": 9, "Pluto": 10
+  };
+
+  const getBodyColor = (id: string) => {
+    const colors: Record<string, string> = {
+      "Sun": "#fbbf24", "Moon": "#38bdf8", "Mercury": "#a78bfa",
+      "Venus": "#f472b6", "Mars": "#f87171", "Jupiter": "#60a5fa",
+      "Saturn": "#d1d5db", "Uranus": "#2dd4bf", "Neptune": "#818cf8", "Pluto": "#f59e0b"
+    };
+    return colors[id] || "#ffffff";
+  };
+
   // Filter aspects based on user selections
   const filtered = aspects.filter((asp) => {
     if (natureFilter !== "all" && asp.nature !== natureFilter) return false;
@@ -424,101 +438,117 @@ export const AspectsTable: React.FC<AspectsTableProps> = ({
 
                   {/* House Aspects List */}
                   <div className="divide-y divide-slate-800/40">
-                    {group.aspects.map((item, idx) => {
-                      const asp = item.asp;
-                      const copyKey = `house-${group.houseNum}-${idx}`;
-                      const isCopied = copiedId === copyKey;
-
-                      return (
-                        <div
-                          key={copyKey}
-                          className="px-4 py-3 hover:bg-slate-900/40 transition-colors flex flex-wrap items-center justify-between gap-3 text-xs"
-                        >
-                          {/* Main descriptive sentence */}
-                          <div className="flex-1 min-w-[280px]">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {/* Subject */}
-                              <span className="font-semibold text-slate-100">{item.subjectLabel}</span>
-
-                              {/* Aspect Badge */}
-                              <span
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border"
-                                style={{
-                                  backgroundColor: `${asp.color}15`,
-                                  borderColor: `${asp.color}40`,
-                                  color: asp.color,
-                                }}
-                              >
-                                <span className="font-serif">{asp.aspect_glyph}</span>
-                                <span>{asp.aspect_name_ru}</span>
-                                <span className="text-[9px] opacity-80">{asp.aspect_angle}°</span>
-                              </span>
-
-                              {/* Target */}
-                              <span className="font-semibold text-slate-200">{item.targetLabel}</span>
-                            </div>
-
-                            {/* Full text line matching user's exact sentence style */}
-                            <div className="text-[11px] text-slate-400 mt-1 font-mono">
-                              {item.displayText}
-                            </div>
-                          </div>
-
-                          {/* Stats & Actions */}
-                          <div className="flex items-center gap-3 shrink-0">
-                            {/* Orb */}
-                            <div className="text-right">
-                              <div className="text-[10px] text-slate-500 uppercase tracking-wider">Орбис</div>
-                              <div className="font-mono text-slate-200 text-xs font-semibold">{asp.orb_formatted}</div>
-                            </div>
-
-                            {/* Tightness */}
-                            <div className="w-16 hidden sm:block">
-                              <div className="text-[10px] text-slate-500 text-right">{asp.tightness_pct}%</div>
-                              <div className="w-full bg-slate-800 rounded-full h-1.5 mt-0.5 overflow-hidden">
-                                <div
-                                  className="h-full rounded-full"
-                                  style={{
-                                    width: `${asp.tightness_pct}%`,
-                                    backgroundColor: asp.color,
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Applying / Separating badge */}
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border ${
-                                asp.is_applying
-                                  ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                                  : "bg-indigo-500/10 text-indigo-300 border-indigo-500/30"
-                              }`}
-                            >
-                              {asp.is_applying ? (
-                                <>
-                                  <ArrowUpRight className="w-3 h-3 text-emerald-400" />
-                                  <span>Сходящийся</span>
-                                </>
-                              ) : (
-                                <>
-                                  <ArrowDownRight className="w-3 h-3 text-indigo-400" />
-                                  <span>Расходящийся</span>
-                                </>
-                              )}
+                    {group.aspects
+                      .map((item, idx) => ({
+                        key: `house-${group.houseNum}-${idx}`,
+                        item,
+                        asp: item.asp,
+                      }))
+                      .sort((a, b) => {
+                    const order1 = order[a.item.asp.body1_id] || 99;
+                    const order2 = order[a.item.asp.body2_id] || 99;
+                    const bodyA = order1 < order2 ? a.item.asp.body1_id : a.item.asp.body2_id;
+                    const order1B = order[b.item.asp.body1_id] || 99;
+                    const order2B = order[b.item.asp.body2_id] || 99;
+                    const bodyB = order1B < order2B ? b.item.asp.body1_id : b.item.asp.body2_id;
+                    return (order[bodyA] || 99) - (order[bodyB] || 99);
+                  })
+                  .map(({ key: copyKey, item, asp }) => {
+                    const isCopied = copiedId === copyKey;
+                    return (
+                      <div
+                        key={copyKey}
+                        className="px-4 py-3 hover:bg-slate-900/40 transition-colors flex flex-wrap items-center justify-between gap-3 text-xs"
+                      >
+                        {/* Main descriptive sentence */}
+                        <div className="flex-1 min-w-[280px]">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {/* Subject */}
+                            <span className="font-semibold text-slate-100" style={{ color: getBodyColor(asp.body1_id) }}>
+                              {item.subjectLabel}
                             </span>
 
-                            {/* Copy Button */}
-                            <button
-                              onClick={() => handleCopyText(item.displayText, copyKey)}
-                              className="p-1 rounded hover:bg-slate-800 text-slate-500 hover:text-slate-300 transition"
-                              title="Скопировать формулировку аспекта"
+                            {/* Aspect Badge */}
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border"
+                              style={{
+                                backgroundColor: `${asp.color}15`,
+                                borderColor: `${asp.color}40`,
+                                color: asp.color,
+                              }}
                             >
-                              {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                            </button>
+                              <span className="font-serif">{asp.aspect_glyph}</span>
+                              <span>{asp.aspect_name_ru}</span>
+                              <span className="text-[9px] opacity-80">{asp.aspect_angle}°</span>
+                            </span>
+
+                            {/* Target */}
+                            <span className="font-semibold text-slate-200" style={{ color: getBodyColor(asp.body2_id) }}>
+                              {item.targetLabel}
+                            </span>
+                          </div>
+
+                          {/* Full text line matching user's exact sentence style */}
+                          <div className="text-[11px] text-slate-400 mt-1 font-mono">
+                            {item.displayText}
                           </div>
                         </div>
-                      );
-                    })}
+
+                        {/* Stats & Actions */}
+                        <div className="flex items-center gap-3 shrink-0">
+                          {/* Orb */}
+                          <div className="text-right">
+                            <div className="text-[10px] text-slate-500 uppercase tracking-wider">Орбис</div>
+                            <div className="font-mono text-slate-200 text-xs font-semibold">{asp.orb_formatted}</div>
+                          </div>
+
+                          {/* Tightness */}
+                          <div className="w-16 hidden sm:block">
+                            <div className="text-[10px] text-slate-500 text-right">{asp.tightness_pct}%</div>
+                            <div className="w-full bg-slate-800 rounded-full h-1.5 mt-0.5 overflow-hidden">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${asp.tightness_pct}%`,
+                                  backgroundColor: asp.color,
+                                }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Applying / Separating badge */}
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border ${
+                              asp.is_applying
+                                ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                                : "bg-indigo-500/10 text-indigo-300 border-indigo-500/30"
+                            }`}
+                          >
+                            {asp.is_applying ? (
+                              <>
+                                <ArrowUpRight className="w-3 h-3 text-emerald-400" />
+                                <span>Сходящийся</span>
+                              </>
+                            ) : (
+                              <>
+                                <ArrowDownRight className="w-3 h-3 text-indigo-400" />
+                                <span>Расходящийся</span>
+                              </>
+                            )}
+                          </span>
+
+                          {/* Copy Button */}
+                          <button
+                            onClick={() => handleCopyText(item.displayText, copyKey)}
+                            className="p-1 rounded hover:bg-slate-800 text-slate-500 hover:text-slate-300 transition"
+                            title="Скопировать формулировку аспекта"
+                          >
+                            {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                   </div>
                 </div>
               );
@@ -563,7 +593,17 @@ export const AspectsTable: React.FC<AspectsTableProps> = ({
 
                 {/* Aspects list for planet */}
                 <div className="divide-y divide-slate-800/40">
-                  {pGroup.aspects.map((item, idx) => {
+                  {pGroup.aspects
+                    .sort((a, b) => {
+                      const order1 = order[a.asp.body1_id] || 99;
+                      const order2 = order[a.asp.body2_id] || 99;
+                      const bodyA = order1 < order2 ? a.asp.body1_id : a.asp.body2_id;
+                      const order1B = order[b.asp.body1_id] || 99;
+                      const order2B = order[b.asp.body2_id] || 99;
+                      const bodyB = order1B < order2B ? b.asp.body1_id : b.asp.body2_id;
+                      return (order[bodyA] || 99) - (order[bodyB] || 99);
+                    })
+                    .map((item, idx) => {
                     const asp = item.asp;
                     const copyKey = `planet-${pGroup.id}-${idx}`;
                     const isCopied = copiedId === copyKey;
@@ -574,13 +614,16 @@ export const AspectsTable: React.FC<AspectsTableProps> = ({
                         className="px-4 py-3 hover:bg-slate-900/40 transition-colors flex flex-wrap items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex-1 min-w-[280px]">
-                          <div className="font-mono text-slate-200 text-xs">{item.displayText}</div>
+                          <div className="font-mono text-slate-200 text-xs">
+                             <span style={{ color: getBodyColor(asp.body1_id) }}>{asp.body1_name_ru}</span>
+                             <span> {asp.aspect_glyph} </span>
+                             <span style={{ color: getBodyColor(asp.body2_id) }}>{asp.body2_name_ru}</span>
+                             <span> {asp.aspect_name_ru} ({asp.aspect_angle}°) </span>
+                             <span className="text-slate-500">| Орбис: {asp.orb_formatted}</span>
+                          </div>
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-mono text-slate-300 text-xs font-semibold">
-                            Орб: {asp.orb_formatted}
-                          </span>
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border ${
                               asp.is_applying
